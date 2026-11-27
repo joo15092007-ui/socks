@@ -73,6 +73,17 @@ textarea{min-height:84px;resize:vertical}
 .alt{justify-self:center;color:var(--soft);font-weight:600;min-height:44px;display:inline-flex;align-items:center}
 .ok{max-width:640px;margin:0 auto;text-align:center;display:grid;gap:12px;justify-items:center}
 .ok[hidden]{display:none}.ok h2{font-size:clamp(32px,4.5vw,46px)}.ok p{margin:0;color:var(--soft);font-size:18px}
+.lines{border:2px solid var(--line);border-radius:16px;padding:12px 14px 14px;margin:0;display:grid;gap:10px}
+.lines legend{font-weight:700;padding:0 6px}
+#lines{display:grid;gap:10px}
+
+.oline{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1.2fr) minmax(0,.8fr) 44px;gap:8px;align-items:end;background:var(--bg);border-radius:12px;padding:10px}
+.oline label{font-size:13px;gap:4px}
+.rm{width:44px;height:48px;border-radius:12px;border:2px solid var(--line);background:transparent;color:var(--ink);font-size:22px;cursor:pointer}
+.rm:hover{border-color:var(--pink);color:var(--pink)}
+.add{min-height:44px;border-radius:999px;border:2px dashed var(--blue);background:transparent;color:var(--blue);font:700 16px Cairo,sans-serif;cursor:pointer}
+:root[data-theme=dark] .add,.add{color:light-dark(var(--blue),#9fb0ff);border-color:light-dark(var(--blue),#9fb0ff)}
+@media(max-width:600px){.oline{grid-template-columns:minmax(0,1fr) minmax(0,1fr) 44px}.oline .lp{grid-column:1/-1}}
 .err{color:var(--pink);font-weight:700;min-height:1.4em;margin:0}
 .cod{display:flex;gap:10px;align-items:center;font-weight:600;color:var(--soft)}
 .cod span{background:var(--sun);color:#121633;border-radius:999px;padding:2px 12px;font-weight:700}
@@ -123,11 +134,11 @@ footer b{font-family:Lalezar,sans-serif;font-weight:400;font-size:24px;color:var
       <label>المنطقة<input id="area" required></label>
     </div>
     <label>العنوان بالتفصيل<textarea id="addr" placeholder="الشارع، رقم العمارة، الدور، علامة مميزة" required></textarea></label>
-    <label>الشراب<select id="prod"></select></label>
-    <div class="two">
-      <label>المقاس<select id="size"><option>36 – 40</option><option>41 – 45</option></select></label>
-      <label>العدد (جوز)<input id="qty" type="number" min="1" max="20" value="1" inputmode="numeric"></label>
-    </div>
+    <fieldset class="lines">
+      <legend>الشرابات اللي عايزها</legend>
+      <div id="lines"></div>
+      <button class="add" type="button" id="addLine">+ ضيف شراب تاني</button>
+    </fieldset>
     <label>ملاحظات (اختياري)<input id="notes"></label>
     <div class="sum" aria-live="polite">
       <div><span>الشرابات</span><b id="sSub"></b></div>
@@ -204,7 +215,7 @@ document.getElementById('grid').innerHTML = P.map((p,i) => `
     <div class="pic"><svg viewBox="0 0 140 155" role="img" aria-label="${esc(p.name)}">${sock(p,'g'+i)}</svg></div>
     <h3>${esc(p.name)}</h3>
     <p>${esc(p.desc)}</p>
-    <div class="row"><span class="price">${p.price} <small>جنيه</small></span><button class="buy" type="button" data-id="${p.id}">اطلب</button></div>
+    <div class="row"><span class="price">${p.price} <small>جنيه</small></span><button class="buy" type="button" data-id="${p.id}">ضيف للطلب</button></div>
   </article>`).join('');
 
 // clothesline
@@ -229,32 +240,64 @@ const ro = new ResizeObserver(drawLine); ro.observe(lineSvg);
 // form
 const $ = id => document.getElementById(id);
 $('gov').innerHTML = '<option value="">اختار المحافظة</option>' + GOV.map(g => `<option>${esc(g)}</option>`).join('');
-$('prod').innerHTML = P.map(p => `<option value="${p.id}">${esc(p.name)} — ${p.price} جنيه</option>`).join('');
 $('waText').textContent = '+' + WA;
-
+const SIZES = ['36 – 40','41 – 45'];
+const prodOpts = P.map(p => `<option value="${p.id}">${esc(p.name)} — ${p.price} جنيه</option>`).join('');
+const sizeOpts = SIZES.map(z => `<option>${z}</option>`).join('');
+function addLine(pid, size){
+  const d = document.createElement('div');
+  d.className = 'oline';
+  d.innerHTML = `<label class="lp">الشراب<select class="lprod">${prodOpts}</select></label>
+    <label>المقاس<select class="lsize">${sizeOpts}</select></label>
+    <label>العدد<input class="lqty" type="number" min="1" max="20" value="1" inputmode="numeric"></label>
+    <button class="rm" type="button" aria-label="شيل الشراب ده">×</button>`;
+  if (pid) d.querySelector('.lprod').value = pid;
+  if (size) d.querySelector('.lsize').value = size;
+  $('lines').appendChild(d);
+  syncRm(); buildLink();
+  return d;
+}
+function syncRm(){
+  const ls = $('lines').querySelectorAll('.oline');
+  ls.forEach(l => l.querySelector('.rm').style.visibility = ls.length > 1 ? 'visible' : 'hidden');
+}
+function items(){
+  return [...$('lines').querySelectorAll('.oline')].map(l => {
+    const p = P.find(x => x.id === l.querySelector('.lprod').value) || P[0];
+    const q = Math.max(1, Math.min(20, parseInt(l.querySelector('.lqty').value) || 1));
+    return {p, size: l.querySelector('.lsize').value, q};
+  });
+}
 function calc(){
-  const p = P.find(x => x.id === $('prod').value) || P[0];
-  const q = Math.max(1, Math.min(20, parseInt($('qty').value) || 1));
+  const its = items();
+  const sub = its.reduce((a,i) => a + i.p.price * i.q, 0);
+  const pairs = its.reduce((a,i) => a + i.q, 0);
   const g = $('gov').value;
   const ship = g ? (NEAR.includes(g) ? SHIP.near : SHIP.far) : null;
-  $('sSub').textContent = `${p.price*q} جنيه`;
+  $('sSub').textContent = `${sub} جنيه (${pairs} جوز)`;
   $('sShip').textContent = ship === null ? 'اختار المحافظة' : `${ship} جنيه`;
-  $('sTot').textContent = `${p.price*q + (ship||0)} جنيه`;
-  return {p, q, g, ship};
+  $('sTot').textContent = `${sub + (ship||0)} جنيه`;
+  const text = its.map(i => `${i.p.name} (${i.size}) × ${i.q}`).join('، ');
+  return {its, sub, pairs, g, ship, total: sub + (ship||0), text};
 }
 function buildLink(){
-  const {p,q,g,ship} = calc();
+  const c = calc();
   const v = id => $(id).value.trim();
   const msg = [
     'طلب جديد من الموقع',
     `الاسم: ${v('name')}`, `الموبايل: ${v('phone')}`,
-    `المحافظة: ${g}`, `المنطقة: ${v('area')}`, `العنوان: ${v('addr')}`,
-    `الشراب: ${p.name}`, `المقاس: ${$('size').value}`, `العدد: ${q}`,
+    `المحافظة: ${c.g}`, `المنطقة: ${v('area')}`, `العنوان: ${v('addr')}`,
+    'الشرابات:', ...c.its.map(i => `- ${i.p.name} (${i.size}) × ${i.q}`),
     v('notes') ? `ملاحظات: ${v('notes')}` : '',
-    `الإجمالي: ${p.price*q + (ship||0)} جنيه (دفع عند الاستلام)`
+    `الإجمالي: ${c.total} جنيه (دفع عند الاستلام)`
   ].filter(Boolean).join('\n');
   $('send').href = `https://wa.me/${WA}?text=${encodeURIComponent(msg)}`;
 }
+$('addLine').addEventListener('click', () => { const d = addLine(); d.querySelector('.lprod').focus(); });
+$('lines').addEventListener('click', e => {
+  const b = e.target.closest('.rm'); if (!b) return;
+  b.closest('.oline').remove(); syncRm(); buildLink();
+});
 $('form').addEventListener('input', buildLink);
 $('form').addEventListener('change', buildLink);
 function valid(){
@@ -272,10 +315,10 @@ $('form').addEventListener('submit', async e => {
   if (!valid()) return;
   if ($('hp').value) return;                       // سبام
   if (!ORDER_URL){ $('err').textContent = 'الطلب أونلاين مش شغال دلوقتي، اطلب على واتساب من اللينك تحت.'; return; }
-  const {p,q,g,ship} = calc();
+  const c = calc();
   const v = id => $(id).value.trim();
-  const order = {name:v('name'), phone:v('phone').replace(/\s/g,''), gov:g, area:v('area'), addr:v('addr'),
-    product:p.name, size:$('size').value, qty:q, total:p.price*q + (ship||0), notes:v('notes')};
+  const order = {name:v('name'), phone:v('phone').replace(/\s/g,''), gov:c.g, area:v('area'), addr:v('addr'),
+    product:c.text, size:[...new Set(c.its.map(i=>i.size))].join(' / '), qty:c.pairs, total:c.total, notes:v('notes')};
   const btn = $('submit'); btn.disabled = true; btn.textContent = 'بيتبعت...';
   try {
     await fetch(ORDER_URL, {method:'POST', mode:'no-cors', headers:{'Content-Type':'text/plain;charset=utf-8'}, body:JSON.stringify(order)});
@@ -287,15 +330,19 @@ $('form').addEventListener('submit', async e => {
   } finally { btn.disabled = false; btn.textContent = 'أكّد الطلب'; }
 });
 $('again').addEventListener('click', () => {
-  $('form').reset(); $('qty').value = 1; buildLink();
+  $('form').reset(); $('lines').innerHTML = ''; addLine();
   $('ok').hidden = true; $('form').hidden = false;
 });
 document.getElementById('grid').addEventListener('click', e => {
   const b = e.target.closest('.buy'); if (!b) return;
-  $('prod').value = b.dataset.id; buildLink();
+  const ls = [...$('lines').querySelectorAll('.oline')];
+  const blank = ls.length === 1 && !ls[0].dataset.touched;
+  if (blank) { ls[0].querySelector('.lprod').value = b.dataset.id; ls[0].dataset.touched = 1; buildLink(); }
+  else addLine(b.dataset.id).dataset.touched = 1;
   document.getElementById('order').scrollIntoView({behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth'});
 });
-buildLink();
+addLine();
+$('lines').addEventListener('change', e => { const l = e.target.closest('.oline'); if (l) l.dataset.touched = 1; });
 }
 </script>
 </body>
