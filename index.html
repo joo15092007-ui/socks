@@ -73,7 +73,18 @@ textarea{min-height:84px;resize:vertical}
 .alt{justify-self:center;color:var(--soft);font-weight:600;min-height:44px;display:inline-flex;align-items:center}
 .ok{max-width:640px;margin:0 auto;text-align:center;display:grid;gap:12px;justify-items:center}
 .ok[hidden]{display:none}.ok h2{font-size:clamp(32px,4.5vw,46px)}.ok p{margin:0;color:var(--soft);font-size:18px}
-.sizes{display:flex;gap:6px;flex-wrap:wrap;margin-top:4px}
+.sizes{display:flex;gap:6px;flex-wrap:wrap}
+.tabs{display:inline-flex;gap:4px;background:var(--card);border-radius:999px;padding:4px;margin-bottom:22px}
+.tabs button{min-height:48px;padding:0 28px;border-radius:999px;border:0;background:transparent;color:var(--ink);font:700 18px Cairo,sans-serif;cursor:pointer}
+.tabs button[aria-selected=true]{background:var(--blue);color:#fff}
+.opt{display:grid;gap:6px;margin-top:6px}
+.ol{font-size:14px;color:var(--soft);font-weight:600}.ol b{color:var(--ink)}
+.sws{display:flex;gap:8px;flex-wrap:wrap}
+.sw{position:relative;display:inline-flex}
+.sw input{position:absolute;opacity:0;inset:0;margin:0;cursor:pointer}
+.sw span{width:34px;height:34px;border-radius:50%;border:2px solid rgba(0,0,0,.18);box-shadow:0 0 0 2px var(--card)}
+.sw input:checked+span{box-shadow:0 0 0 2px var(--card),0 0 0 4px var(--blue)}
+.sw input:focus-visible+span{outline:3px solid var(--pink);outline-offset:4px}
 .chip{position:relative;display:inline-flex}
 .chip input{position:absolute;opacity:0;inset:0;margin:0;cursor:pointer}
 .chip span{min-height:36px;display:inline-flex;align-items:center;padding:0 12px;border-radius:999px;border:2px solid var(--line);font-size:14px;font-weight:600;white-space:nowrap}
@@ -149,6 +160,10 @@ footer b{font-family:Lalezar,sans-serif;font-weight:400;font-size:24px;color:var
       <h2>الشرابات</h2>
       <p>كل الأسعار للجوز الواحد</p>
     </div>
+    <div class="tabs" role="tablist" aria-label="القسم">
+      <button type="button" role="tab" data-cat="men" aria-selected="true">رجالي</button>
+      <button type="button" role="tab" data-cat="women" aria-selected="false">حريمي</button>
+    </div>
     <div class="grid" id="grid"></div>
   </div>
 </section>
@@ -175,7 +190,7 @@ footer b{font-family:Lalezar,sans-serif;font-weight:400;font-size:24px;color:var
       <div><span>الشحن</span><b id="sShip"></b></div>
       <div class="tot"><span>الإجمالي عند الاستلام</span><b id="sTot"></b></div>
     </div>
-    <input id="hp" name="website" tabindex="-1" autocomplete="off" aria-hidden="true" style="position:absolute;left:-9999px;width:1px;height:1px">
+    <input id="hp" name="website" tabindex="-1" autocomplete="off" aria-hidden="true" style="display:none">
     <p class="err" id="err"></p>
     <button class="cta send" id="submit" type="submit">أكّد الطلب</button>
     <a class="alt" id="send" href="#">أو اطلب على واتساب</a>
@@ -218,16 +233,24 @@ const ORDER_URL = 'https://script.google.com/macros/s/AKfycbx7oGJqk15UJcm7Lu_c2-
 const SHIP = {near:50, far:70};       // سعر الشحن
 const NEAR = ['القاهرة','الجيزة'];
 const P = [
-  {id:'s1',name:'سادة كلاسيك',desc:'قطن ناعم بلون واحد، يمشي مع كل حاجة.',price:120,base:'#2340d8',acc:'#ffc93c',pat:'plain'},
-  {id:'s2',name:'مقلّم صيفي',desc:'خطوط عريضة بألوان مبهجة.',price:150,base:'#ff5c8a',acc:'#ffffff',pat:'stripes'},
-  {id:'s3',name:'منقّط',desc:'نقط صغيرة على أرضية هادية.',price:150,base:'#ffc93c',acc:'#2340d8',pat:'dots'},
-  {id:'s4',name:'كاروهات',desc:'مربعات شيك للخروج والشغل.',price:160,base:'#1f9e8f',acc:'#121633',pat:'checks'},
-  {id:'s5',name:'زجزاج',desc:'نقشة متعرجة بلونين قويين.',price:160,base:'#121633',acc:'#ff5c8a',pat:'zig'},
-  {id:'s6',name:'رياضي',desc:'نعل مبطّن وخطين عند الكُم، للتمرين والجري.',price:180,base:'#ffffff',acc:'#2340d8',pat:'sport'}
+  {id:'m1',cat:'men',name:'رجالي كلاسيك',desc:'قطن ناعم بلون واحد، للشغل والخروج.',price:150,pat:'plain',colors:[
+    {id:'blk',name:'أسود',base:'#1b1d24',acc:'#3d4250'},
+    {id:'nvy',name:'كحلي',base:'#1c2a57',acc:'#33467f'},
+    {id:'gry',name:'رمادي',base:'#8a8f99',acc:'#6b707a'},
+    {id:'wht',name:'أبيض',base:'#f6f6f3',acc:'#d6d6d0'},
+    {id:'bge',name:'بيج',base:'#cdb48f',acc:'#a8906b'}]},
+  {id:'w1',cat:'women',name:'حريمي منقّط',desc:'نقط صغيرة ناعمة على أرضية هادية.',price:170,pat:'dots',colors:[
+    {id:'pnk',name:'وردي',base:'#f4a7bd',acc:'#ffffff'},
+    {id:'sky',name:'لبني',base:'#9ccbf0',acc:'#ffffff'}]},
+  {id:'w2',cat:'women',name:'حريمي مقلّم',desc:'خطوط بلونين متناسقين.',price:170,pat:'stripes',colors:[
+    {id:'lav',name:'موف',base:'#b39ddf',acc:'#f3eefc'},
+    {id:'crm',name:'أوف وايت',base:'#f1e9dc',acc:'#d99aab'}]}
 ];
 const GOV = ['القاهرة','الجيزة','الإسكندرية','القليوبية','الشرقية','الدقهلية','الغربية','المنوفية','كفر الشيخ','البحيرة','دمياط','بورسعيد','الإسماعيلية','السويس','الفيوم','بني سويف','المنيا','أسيوط','سوهاج','قنا','الأقصر','أسوان','البحر الأحمر','الوادي الجديد','مطروح','شمال سيناء','جنوب سيناء'];
 const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const SIZES = ['36 – 40','41 – 45'];
+const SIZES = ['S','M','L','XL'];
+const tint = (p, c) => ({...p, base: c.base, acc: c.acc});
+const colorOf = (p, cid) => p.colors.find(c => c.id === cid) || p.colors[0];
 const SOCK = 'M34 8 H74 V84 Q74 98 88 104 L112 116 Q128 124 120 139 Q113 150 96 145 L48 128 Q30 121 32 100 Z';
 
 function pattern(p, u){
@@ -254,17 +277,37 @@ function sock(p, u){
 }
 
 // product cards
-document.getElementById('grid').innerHTML = P.map((p,i) => `
-  <article class="card">
-    <div class="pic"><svg viewBox="0 0 140 155" role="img" aria-label="${esc(p.name)}">${sock(p,'g'+i)}</svg></div>
+let cat = 'men';
+function renderGrid(){
+  document.getElementById('grid').innerHTML = P.filter(p => p.cat === cat).map(p => { const c0 = p.colors[0]; return `
+  <article class="card" data-id="${p.id}">
+    <div class="pic"><svg viewBox="0 0 140 155" role="img" aria-label="${esc(p.name)}">${sock(tint(p,c0),'g'+p.id)}</svg></div>
     <h3>${esc(p.name)}</h3>
     <p>${esc(p.desc)}</p>
-    <div class="sizes" role="radiogroup" aria-label="المقاس">${SIZES.map((z,j) => `<label class="chip"><input type="radio" name="sz-${p.id}" value="${z}"${j?'':' checked'}><span>${z}</span></label>`).join('')}</div>
+    <div class="opt"><span class="ol">اللون: <b class="cn">${esc(c0.name)}</b></span>
+      <div class="sws" role="radiogroup" aria-label="اللون">${p.colors.map((c,j) => `<label class="sw"><input type="radio" name="cl-${p.id}" value="${c.id}" aria-label="${esc(c.name)}"${j?'':' checked'}><span style="background:${c.base}"></span></label>`).join('')}</div></div>
+    <div class="opt"><span class="ol">المقاس</span>
+      <div class="sizes" role="radiogroup" aria-label="المقاس">${SIZES.map((z,j) => `<label class="chip"><input type="radio" name="sz-${p.id}" value="${z}"${j?'':' checked'}><span>${z}</span></label>`).join('')}</div></div>
     <div class="row"><span class="price">${p.price} <small>جنيه</small></span><button class="buy" type="button" data-id="${p.id}">ضيف للسلة</button></div>
-  </article>`).join('');
+  </article>`; }).join('');
+}
+renderGrid();
+document.querySelector('.tabs').addEventListener('click', e => {
+  const t = e.target.closest('[data-cat]'); if (!t) return;
+  cat = t.dataset.cat;
+  document.querySelectorAll('.tabs [data-cat]').forEach(x => x.setAttribute('aria-selected', x === t ? 'true' : 'false'));
+  renderGrid();
+});
+document.getElementById('grid').addEventListener('change', e => {
+  if (!e.target.name || !e.target.name.startsWith('cl-')) return;
+  const card = e.target.closest('.card'), p = P.find(x => x.id === card.dataset.id), c = colorOf(p, e.target.value);
+  card.querySelector('.pic svg').innerHTML = sock(tint(p,c),'g'+p.id);
+  card.querySelector('.cn').textContent = c.name;
+});
 
 // clothesline
 const lineSvg = document.getElementById('lineSvg');
+const VARS = [0,1,2,3,4].flatMap(k => P.map(p => p.colors[k] && tint(p, p.colors[k])).filter(Boolean));
 function drawLine(){
   const W = lineSvg.clientWidth, H = lineSvg.clientHeight;
   const n = W < 520 ? 4 : W < 900 ? 5 : 6, sag = 26, y0 = 22;
@@ -272,7 +315,7 @@ function drawLine(){
   let s = `<path d="M0 ${y0} Q${W/2} ${y0+2*sag} ${W} ${y0}" fill="none" stroke="rgba(255,255,255,.75)" stroke-width="2.5"/>`;
   const sc = Math.min((H - 40) / 155, (W / n) / 150);
   for (let i=0;i<n;i++){
-    const x = W*(i+0.5)/n, y = yAt(x), p = P[i % P.length];
+    const x = W*(i+0.5)/n, y = yAt(x), p = VARS[i % VARS.length];
     const flip = i % 2 ? -1 : 1;
     s += `<g transform="translate(${x} ${y})"><g class="sway" style="animation-delay:${-i*0.7}s">
       <g transform="scale(${flip*sc} ${sc}) translate(-54 -4)">${sock(p,'h'+i)}</g>
@@ -287,25 +330,26 @@ const $ = id => document.getElementById(id);
 $('gov').innerHTML = '<option value="">اختار المحافظة</option>' + GOV.map(g => `<option>${esc(g)}</option>`).join('');
 $('waText').textContent = '+' + WA;
 let cart = [];
-try { cart = JSON.parse(localStorage.getItem('cart') || '[]').filter(i => P.some(p => p.id === i.id) && SIZES.includes(i.size)); } catch(e) { cart = []; }
-const save = () => { try { localStorage.setItem('cart', JSON.stringify(cart)); } catch(e) {} };
+try { cart = JSON.parse(localStorage.getItem('cart2') || '[]').filter(i => { const p = P.find(x => x.id === i.id); return p && p.colors.some(c => c.id === i.color) && SIZES.includes(i.size); }); } catch(e) { cart = []; }
+const save = () => { try { localStorage.setItem('cart2', JSON.stringify(cart)); } catch(e) {} };
 const byId = id => P.find(p => p.id === id);
-function addToCart(id, size){
-  const it = cart.find(i => i.id === id && i.size === size);
-  if (it) it.q = Math.min(20, it.q + 1); else cart.push({id, size, q:1});
+function addToCart(id, color, size){
+  const it = cart.find(i => i.id === id && i.color === color && i.size === size);
+  if (it) it.q = Math.min(20, it.q + 1); else cart.push({id, color, size, q:1});
   save(); render();
   const f = $('fab'); f.classList.remove('bump'); void f.offsetWidth; f.classList.add('bump');
-  toast(`${byId(id).name} (${size}) اتضاف للسلة`);
+  const p = byId(id);
+  toast(`${p.name} ${colorOf(p,color).name} (${size}) اتضاف للسلة`);
 }
 let tt;
 function toast(t){ const el = $('toast'); el.textContent = t; el.classList.add('on'); clearTimeout(tt); tt = setTimeout(() => el.classList.remove('on'), 1800); }
 function calc(){
-  const its = cart.map(i => ({p: byId(i.id), size: i.size, q: i.q}));
+  const its = cart.map(i => { const p = byId(i.id), c = colorOf(p, i.color); return {p, c, size: i.size, q: i.q, label: `${p.name} ${c.name}`}; });
   const sub = its.reduce((a,i) => a + i.p.price * i.q, 0);
   const pairs = its.reduce((a,i) => a + i.q, 0);
   const g = $('gov').value;
   const ship = g ? (NEAR.includes(g) ? SHIP.near : SHIP.far) : null;
-  const text = its.map(i => `${i.p.name} (${i.size}) × ${i.q}`).join('، ');
+  const text = its.map(i => `${i.label} (${i.size}) × ${i.q}`).join('، ');
   return {its, sub, pairs, g, ship, total: sub + (ship||0), text};
 }
 function render(){
@@ -313,12 +357,12 @@ function render(){
   $('fabCount').textContent = c.pairs;
   $('cartSub').textContent = `${c.sub} جنيه`;
   $('checkout').disabled = !cart.length;
-  $('cartList').innerHTML = cart.length ? cart.map((i,k) => { const p = byId(i.id); return `
+  $('cartList').innerHTML = cart.length ? cart.map((i,k) => { const p = byId(i.id), c = colorOf(p, i.color); return `
     <div class="ci">
-      <svg viewBox="0 0 140 155" aria-hidden="true">${sock(p,'c'+k)}</svg>
+      <svg viewBox="0 0 140 155" aria-hidden="true">${sock(tint(p,c),'c'+k)}</svg>
       <div>
         <h3>${esc(p.name)}</h3>
-        <div class="meta">مقاس ${esc(i.size)} · ${p.price} جنيه للجوز</div>
+        <div class="meta">لون ${esc(c.name)} · مقاس ${esc(i.size)} · ${p.price} جنيه للجوز</div>
         <div class="ctl">
           <button class="qb" type="button" data-act="dec" data-k="${k}" aria-label="قلّل">−</button>
           <span class="qn">${i.q}</span>
@@ -328,7 +372,7 @@ function render(){
         </div>
       </div>
     </div>`; }).join('') : '<p class="empty">السلة فاضية.<br>اختار شراب ودوس "ضيف للسلة".</p>';
-  $('oItems').innerHTML = cart.length ? c.its.map(i => `<li><span>${esc(i.p.name)} (${esc(i.size)}) × ${i.q}</span><b>${i.p.price * i.q} جنيه</b></li>`).join('') : '<li><span>السلة فاضية، ضيف شرابات الأول.</span></li>';
+  $('oItems').innerHTML = cart.length ? c.its.map(i => `<li><span>${esc(i.label)} (${esc(i.size)}) × ${i.q}</span><b>${i.p.price * i.q} جنيه</b></li>`).join('') : '<li><span>السلة فاضية، ضيف شرابات الأول.</span></li>';
   $('sSub').textContent = `${c.sub} جنيه (${c.pairs} جوز)`;
   $('sShip').textContent = c.ship === null ? 'اختار المحافظة' : `${c.ship} جنيه`;
   $('sTot').textContent = `${c.total} جنيه`;
@@ -341,7 +385,7 @@ function buildLink(){
     'طلب جديد من الموقع',
     `الاسم: ${v('name')}`, `الموبايل: ${v('phone')}`,
     `المحافظة: ${c.g}`, `المنطقة: ${v('area')}`, `العنوان: ${v('addr')}`,
-    'الشرابات:', ...c.its.map(i => `- ${i.p.name} (${i.size}) × ${i.q}`),
+    'الشرابات:', ...c.its.map(i => `- ${i.label} (${i.size}) × ${i.q}`),
     v('notes') ? `ملاحظات: ${v('notes')}` : '',
     `الإجمالي: ${c.total} جنيه (دفع عند الاستلام)`
   ].filter(Boolean).join('\n');
@@ -405,8 +449,9 @@ $('again').addEventListener('click', () => {
 document.getElementById('grid').addEventListener('click', e => {
   const b = e.target.closest('.buy'); if (!b) return;
   const card = b.closest('.card');
-  const sz = card.querySelector('input[type=radio]:checked');
-  addToCart(b.dataset.id, sz ? sz.value : SIZES[0]);
+  const sz = card.querySelector('input[name^="sz-"]:checked');
+  const cl = card.querySelector('input[name^="cl-"]:checked');
+  addToCart(b.dataset.id, cl ? cl.value : byId(b.dataset.id).colors[0].id, sz ? sz.value : SIZES[0]);
 });
 render();
 }
